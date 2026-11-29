@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireSection, canWrite } from "@/lib/session";
 import * as data from "@/lib/data";
 import { isHealthQuestion } from "@/lib/questions";
@@ -9,6 +10,8 @@ export const metadata = { title: "Questions" };
 
 export default async function QuestionsPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const v = await requireSection("urgent_questions");
+  // Not part of the Brief view: Rich and Diana are sent home.
+  if (v.brief) redirect("/");
   const { new: openNew } = await searchParams;
   // Health questions live on the Health pages, next to the records they are about.
   const questions = (await data.getQuestions(v)).filter((q) => !isHealthQuestion(q));
