@@ -2,58 +2,35 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Close, Pause, Play } from "@/components/icons";
+import { ChevronLeft, ChevronRight, Close, Pause, Play, Tag } from "@/components/icons";
 import { photoGroups, type SlidePhoto } from "@/lib/files/slideshow";
+import { CoverButton } from "@/components/cover-tiles";
 
 const SECONDS = 6;
-
-export type SlideAlbum = { id: string; title: string; url: string };
-const BINDER = "__binder__";
+const ALL = "__all__";
 
 /**
- * The "Play slideshow" card on the Photos page. The picker lists the family's Google Photos albums, which
- * open in Google Photos (it will not let another app play them), and the photos kept in the binder, which play here.
+ * Tiles for the photos kept in the binder, one per group (plus "All photos" when there is more than one).
+ * Each cover is the group's first photo; tapping it plays that group full screen.
  */
-export function Slideshow({ photos, albums, big }: { photos: SlidePhoto[]; albums: SlideAlbum[]; big: boolean }) {
+export function BinderTiles({ photos, big }: { photos: SlidePhoto[]; big: boolean }) {
   const groups = useMemo(() => photoGroups(photos), [photos]);
-  const [pick, setPick] = useState(albums[0]?.id ?? BINDER);
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  const album = albums.find((a) => a.id === pick);
-  const group = pick.startsWith("group:") ? pick.slice(6) : "";
-  const list = useMemo(() => (group ? photos.filter((p) => p.group === group) : photos), [photos, group]);
-
-  if (photos.length === 0 && albums.length === 0) return null;
-  const btn = `btn-primary no-underline ${big ? "min-h-[72px] px-8 text-[1.4rem]" : "min-h-[56px] px-6 text-[1.15rem]"}`;
+  const [playing, setPlaying] = useState<string | null>(null);
+  const close = useCallback(() => setPlaying(null), []);
+  const list = useMemo(() => (playing && playing !== ALL ? photos.filter((p) => p.group === playing) : photos), [photos, playing]);
+  if (photos.length === 0) return null;
+  const tiles = [
+    ...(groups.length > 1 ? [{ key: ALL, title: "All photos", count: photos.length, cover: photos[0].id }] : []),
+    ...groups.map((g) => ({ key: g.name, title: g.name.replace(/\s*→\s*/g, " · "), count: g.count, cover: photos.find((p) => p.group === g.name)!.id })),
+  ];
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex min-w-0 items-center gap-2"><span className="sr-only">Which album</span>
-          <select value={pick} onChange={(e) => setPick(e.target.value)} className={`field w-auto max-w-full ${big ? "min-h-[56px] text-[1.15rem]" : ""}`}>
-            {albums.length > 0 && (
-              <optgroup label="Google Photos albums">
-                {albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
-              </optgroup>
-            )}
-            {photos.length > 0 && (
-              <optgroup label="Kept in the binder">
-                <option value={BINDER}>All binder photos ({photos.length})</option>
-                {groups.length > 1 && groups.map((g) => <option key={g.name} value={`group:${g.name}`}>{g.name} ({g.count})</option>)}
-              </optgroup>
-            )}
-          </select>
-        </label>
-        {album
-          ? <a href={album.url} target="_blank" rel="noreferrer" className={btn}><Play size={big ? 30 : 24} /> Open album ↗</a>
-          : <button type="button" onClick={() => setOpen(true)} className={btn}><Play size={big ? 30 : 24} /> Play slideshow</button>}
-      </div>
-      <p className={`text-ink-soft ${big ? "" : "text-[0.95rem]"}`}>
-        {album
-          ? "This album opens in Google Photos in a new tab. To play it there, open its menu and choose Slideshow."
-          : "These play right here, full screen, one photo every six seconds."}
-      </p>
-      {open && !album && <Player photos={list} big={big} close={close} />}
-    </div>
+    <>
+      {tiles.map((t) => (
+        <CoverButton key={t.key} inRow big={big} play title={t.title} sub={`${t.count} ${t.count === 1 ? "photo" : "photos"}`}
+          src={`/files/${t.cover}`} icon={<Tag size={44} />} onClick={() => setPlaying(t.key)} />
+      ))}
+      {playing && list.length > 0 && <Player photos={list} big={big} close={close} />}
+    </>
   );
 }
 

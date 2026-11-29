@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Calendar, Close, Dove, Home, Menu, People, Book, Search, Sparkle, Tag } from "@/components/icons";
 
+// Keep in step with BRIEF_PAGES in lib/brief-pages.ts (search uses it to tell Brief pages from Full ones).
 const ITEMS = [
   { href: "/", label: "Home", icon: Home, tab: true },
   { href: "/contacts", label: "Contacts", icon: People, tab: true },

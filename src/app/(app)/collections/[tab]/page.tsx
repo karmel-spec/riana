@@ -7,13 +7,17 @@ import { fmtDate, subjectName } from "@/lib/format";
 import { Book, Heart, Mic, People, Tag } from "@/components/icons";
 import type { CollectionCategory } from "@/lib/types";
 import { AddCollectionButton, RemoveCollectionButton } from "../collections-client";
-import { Slideshow } from "../slideshow";
+import { BinderTiles } from "../slideshow";
 import { UploadFile } from "@/components/upload-file";
 import { PHOTO_TAG, photoGroups } from "@/lib/files/slideshow";
+import { CoverGrid, CoverLink, CoverRow } from "@/components/cover-tiles";
+import { albumCovers } from "@/lib/files/album-cover-fetch";
+import { shortTitle } from "@/lib/files/album-cover";
+import { driveFileId } from "@/lib/links";
 
 const TABS: Record<string, { title: string; parentTitle: string; intro: string; parentIntro: string; categories: CollectionCategory[]; defaultCategory: CollectionCategory; soon?: string }> = {
-  books: { title: "Mom’s books", parentTitle: "Your books", intro: "The books Mom wrote, compiled or treasured, and where each one is kept.", parentIntro: "Your books, and where each one is.", categories: ["book"], defaultCategory: "book" },
-  photos: { title: "Photos", parentTitle: "Photos", intro: "Albums, boxes and shared photo collections, physical or online, and where each one lives.", parentIntro: "The photo albums and where they are. Tap a link to open it.", categories: ["photos"], defaultCategory: "photos" },
+  books: { title: "Mom’s books", parentTitle: "Your books", intro: "The books Mom wrote, compiled or treasured. Tap a cover to open it.", parentIntro: "", categories: ["book"], defaultCategory: "book" },
+  photos: { title: "Photos", parentTitle: "Photos", intro: "Tap an album to open it, or a binder photo group to play it full screen.", parentIntro: "", categories: ["photos"], defaultCategory: "photos" },
   "love-letters": { title: "Love letters", parentTitle: "Your love letters", intro: "The letters Rich and Diana wrote each other, and the ones worth keeping from family and friends: where each is kept, and a link if it has been scanned.", parentIntro: "Your love letters, and where they are.", categories: ["love_letter"], defaultCategory: "love_letter", soon: "The letters are still being gathered and scanned. They will appear here as each one is added." },
   interviews: { title: "Interviews", parentTitle: "Your interviews", intro: "Recorded conversations with Rich and Diana: life-story interviews, voice memos and videos, with a link to listen or watch and a note on what each one covers.", parentIntro: "Recordings of you telling your stories. Tap a link to listen.", categories: ["interview"], defaultCategory: "interview", soon: "The recorded interviews are still to come. Each one will appear here with a link to listen or watch." },
   imemories: { title: "iMemories & digital history", parentTitle: "Home movies", intro: "Home movies and photos digitized through iMemories, plus the digital family history archive: scanned documents and genealogy files kept online.", parentIntro: "The home movies and the family archive. Tap a link to open it.", categories: ["imemories", "digital_history", "other"], defaultCategory: "imemories", soon: "The home movies are still being digitized through iMemories. Links to watch them will appear here when they are ready." },
@@ -41,10 +45,20 @@ export default async function CollectionsPage({ params }: { params: Promise<{ ta
   const v = await requireSection("family_history");
   const items = (await data.getCollections(v)).filter((i) => t.categories.includes(i.category));
   const [albums, photos] = tab === "photos" ? await Promise.all([data.getSharedAlbums(v), data.getSlideshowPhotos(v)]) : [[], []];
-  // The slideshow picker offers the family albums by name; Widow Book albums are papers, not pictures to play.
-  const slideAlbums = albums.filter((a) => !/widow\s*book/i.test(`${a.title} ${a.note ?? ""}`))
-    .sort((a, b) => Number(/^Shared album/i.test(a.title)) - Number(/^Shared album/i.test(b.title)))
-    .map((a) => ({ id: a.id, title: a.title, url: a.url }));
+  // Album tiles: the family's photo albums. Widow Book and Health Directives albums are papers, not pictures.
+  const albumTiles = [
+    ...albums.filter((a) => !/widow\s*book|health\s*directive/i.test(`${a.title} ${a.note ?? ""}`))
+      .sort((a, b) => Number(/^Shared album/i.test(a.title)) - Number(/^Shared album/i.test(b.title)))
+      .map((a) => ({ key: a.id, title: shortTitle(a.title), url: a.url as string | null, where: null as string | null, removable: null as { id: string; title: string } | null })),
+    ...(tab === "photos" ? items : []).map((i) => ({ key: i.id, title: shortTitle(i.title), url: i.url, where: i.url ? null : i.location, removable: { id: i.id, title: i.title } })),
+  ];
+  const tileTab = tab === "photos" || tab === "books";
+  const covers = tileTab ? await albumCovers([...albumTiles, ...items].map((t) => t.url).filter((u): u is string => !!u)) : {};
+  const coverFor = (url: string | null) => {
+    if (!url) return null;
+    const drive = driveFileId(url);
+    return drive ? `https://drive.google.com/thumbnail?id=${drive}&sz=w480` : covers[url] ?? null;
+  };
   const photoTags = [...new Set(["Family", ...photoGroups(photos).map((g) => g.name).filter((n) => !n.includes("→") && n !== "Added in the app")])];
   await data.logView(v, "family_history", "collections");
   const parent = v.brief;
@@ -69,34 +83,39 @@ export default async function CollectionsPage({ params }: { params: Promise<{ ta
       )}
 
       {tab === "photos" && (
-        <section aria-labelledby="slideshow" className="card mb-6 flex flex-col gap-3">
-          <h2 id="slideshow" className={`font-semibold ${parent ? "text-[1.6rem]" : "text-[1.35rem]"}`}>Slideshow</h2>
-          {photos.length === 0 && slideAlbums.length === 0
-            ? <Empty>{canEdit ? "No photos are stored in the binder yet. Add one below and the slideshow appears here." : "No photos are stored in the binder yet."}</Empty>
-            : <Slideshow photos={photos} albums={slideAlbums} big={parent} />}
-          {canEdit && <UploadFile section="family_history" label="Add a photo to the slideshow" back="/collections/photos"
-            notes={photoTags.map((t) => ({ label: t, value: `${PHOTO_TAG.prefix}${t}${PHOTO_TAG.suffix}` }))} newTab={PHOTO_TAG} />}
-        </section>
+        <>
+          {albumTiles.length > 0 && (
+            <CoverRow label="Albums" big={parent}>
+              {albumTiles.map((a) => (
+                <CoverLink key={a.key} inRow big={parent} href={a.url} title={a.title} sub={a.where} src={coverFor(a.url)} icon={<Tag size={44} />}
+                  extra={canEdit && a.removable ? <RemoveCollectionButton id={a.removable.id} title={a.removable.title} /> : undefined} />
+              ))}
+            </CoverRow>
+          )}
+          {photos.length > 0 && <CoverRow label="In the binder" big={parent}><BinderTiles photos={photos} big={parent} /></CoverRow>}
+          {albumTiles.length === 0 && photos.length === 0 && <Empty>No albums or photos yet.</Empty>}
+          {canEdit && (
+            <CollapsibleCard title="Add photos or an album" className="mb-6">
+              <div className="flex flex-col gap-4">
+                <UploadFile section="family_history" label="Add a photo to the binder" back="/collections/photos"
+                  notes={photoTags.map((t) => ({ label: t, value: `${PHOTO_TAG.prefix}${t}${PHOTO_TAG.suffix}` }))} newTab={PHOTO_TAG} />
+                <div><AddAlbumButton /></div>
+              </div>
+            </CollapsibleCard>
+          )}
+        </>
       )}
 
-      {tab === "photos" && (
-        <CollapsibleCard title={`Shared albums (${albums.length})`} className="mb-6">
-            <p className="mb-3 text-[0.95rem] text-ink-soft">{parent ? "Albums the family has shared. Tap one to open it." : "Links to albums that live in Google Photos. The app keeps the link as a reference; the photos stay where they are."} Google Photos albums can’t play in the slideshow, so they open with their link.</p>
-            {albums.length === 0 ? <Empty>No album links saved yet.</Empty> : (
-              <ul className="divide-y divide-rule-soft">
-                {albums.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-                    <div><div className={`font-semibold ${parent ? "text-[1.2rem]" : ""}`}>{a.title}</div>{a.note && <div className="text-[0.9rem] text-ink-soft">{a.note}</div>}{!parent && <div className="text-[0.8rem] text-ink-soft">{a.provider === "google_photos" ? "Google Photos" : a.provider === "icloud" ? "iCloud" : "Link"} · added {fmtDate(a.created_at, { year: "numeric" })}{a.added_by_name && ` by ${a.added_by_name}`}</div>}</div>
-                    <a href={a.url} target="_blank" rel="noreferrer" className="btn-secondary px-4 text-[0.95rem]">Open album ↗</a>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {canEdit && !parent && <div className="mt-3"><AddAlbumButton /></div>}
-          </CollapsibleCard>
-      )}
+      {tab === "books" && (items.length === 0 ? <Empty>No books recorded yet.</Empty> : (
+        <CoverGrid big={parent}>
+          {items.map((i) => (
+            <CoverLink key={i.id} big={parent} href={i.url} title={shortTitle(i.title)} sub={i.url ? null : i.location} src={coverFor(i.url)} icon={<Book size={44} />}
+              extra={canEdit ? <RemoveCollectionButton id={i.id} title={i.title} /> : undefined} />
+          ))}
+        </CoverGrid>
+      ))}
 
-      {items.length === 0 ? (t.soon ? null : <Empty>{tab === "ancestors" ? "Nothing filed here yet. Add an item and name the person it belonged to; each person gets their own folder." : "Nothing recorded yet."}</Empty>) : (
+      {tileTab ? null : items.length === 0 ? (t.soon ? null :<Empty>{tab === "ancestors" ? "Nothing filed here yet. Add an item and name the person it belonged to; each person gets their own folder." : "Nothing recorded yet."}</Empty>) : (
         <div className="flex flex-col gap-6">
           {sections.map((g) => {
             const { list, icon: Icon } = g;
