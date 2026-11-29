@@ -3,6 +3,7 @@ import type { Viewer } from "./session";
 import { canRead } from "./session";
 import * as data from "./data";
 import { NAV, ADMIN_NAV } from "./nav";
+import { plain } from "./journals/markup";
 
 /** One search result: where it lives, what it is, and the text that matched. */
 export type SearchHit = {
@@ -70,6 +71,9 @@ export async function searchBinder(v: Viewer, query: string): Promise<SearchHit[
   taxes.forEach((x) => add({ href: "/taxes", group: "Taxes", title: `${x.tax_year} ${x.kind}`, detail: x.status, text: [String(x.tax_year), x.kind, x.preparer, x.status, x.notes] }));
   digital.forEach((x) => add({ href: "/digital", group: "Accounts Directory", title: x.service, detail: `${x.category ?? ""}${x.vault_item ? ` · 1Password: ${x.vault_item}` : ""}`, text: [x.service, x.website, x.category, x.purpose, x.vault_item, x.after_death, x.notes] }));
   safe.forEach((x) => add({ href: "/safe", group: "The Safe", title: x.name, detail: `${x.category} · ${x.safe_name}`, text: [x.name, x.detail, x.safe_name] }));
+  const [volumes, journalTexts] = await Promise.all([data.getJournalVolumes(v), data.getJournalTexts(v)]);
+  const volOf = new Map(volumes.map((x) => [x.id, x]));
+  journalTexts.forEach((x) => { const vol = volOf.get(x.volume_id); if (vol) add({ href: `/journals/${vol.slug}/${x.seq}`, group: "Journal pages", title: `${vol.title}, page ${x.seq}`, detail: x.entry_date ?? x.date_written ?? "", text: [plain(x.text_reading ?? ""), x.summary, ...x.people, ...x.places] }); });
   journals.forEach((x) => add({ href: "/journals", group: "Journals", title: x.title, detail: x.period ?? "", text: [x.title, x.period, x.note] }));
   const tab = { book: "books", photos: "photos", imemories: "imemories", digital_history: "imemories", love_letter: "love-letters", interview: "interviews", ancestor: "ancestors", other: "photos" } as const;
   const groupOf = { book: "Mom’s Books", photos: "Photos", imemories: "iMemories", digital_history: "iMemories", love_letter: "Love Letters", interview: "Interviews", ancestor: "Ancestors", other: "Photos" } as const;

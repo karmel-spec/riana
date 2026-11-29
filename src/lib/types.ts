@@ -168,6 +168,18 @@ export type Journal = {
   created_at: string;
 };
 
+/** One physical journal, read page by page. */
+export type JournalVolume = {
+  id: string; slug: string; title: string; author: Subject; period: string | null;
+  intro: string | null; source_note: string | null; drive_folder: string | null; sort: number;
+};
+/** One photographed page of a journal volume with its transcription. */
+export type JournalPage = {
+  id: string; volume_id: string; seq: number; file_name: string; drive_file_id: string | null; clean_path: string | null;
+  date_written: string | null; entry_date: string | null; text_written: string | null; text_reading: string | null;
+  people: string[]; places: string[]; summary: string | null; confidence: "high" | "medium" | "low" | null; notes: string | null; reviewed: boolean;
+};
+
 export type CollectionCategory = "book" | "photos" | "imemories" | "digital_history" | "love_letter" | "interview" | "ancestor" | "other";
 export type CollectionItem = {
   id: string;
