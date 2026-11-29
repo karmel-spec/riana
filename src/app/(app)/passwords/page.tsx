@@ -3,6 +3,7 @@ import { requireSection } from "@/lib/session";
 import * as data from "@/lib/data";
 import { PageHeader, SectionCard } from "@/components/ui";
 import { Lock } from "@/components/icons";
+import { Open1Password } from "./open-1password";
 
 export const metadata = { title: "Passwords" };
 
@@ -13,6 +14,9 @@ const STEPS = [
   { title: "Find a login", body: "Every row in the Accounts Directory names the vault item that holds its password. Search 1Password for that item name." },
 ];
 
+/** 1Password's own sign-in page; it remembers which family account the person uses. */
+const ONEPASSWORD_URL = "https://my.1password.com/signin";
+
 export default async function PasswordsPage() {
   const v = await requireSection("digital_accounts");
   await data.logView(v, "digital_accounts", "passwords");
@@ -20,13 +24,18 @@ export default async function PasswordsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={parent ? undefined : "Section 13 · Passwords"} title={parent ? "Your passwords" : "Passwords and 1Password access"}
+      <PageHeader eyebrow={parent ? undefined : "Section 13 · Passwords"} title={parent ? "Passwords Here" : "Passwords and 1Password access"}
         intro={parent ? "All of your passwords are kept in the family's 1Password vault. This page explains how to get in and who can help." : "How the family's shared 1Password vault works: who has access, how to get it, and where to look when you need a login. The vault holds the passwords; the binder only ever points to them."} />
 
+      {/* The Brief view goes straight to 1Password; the Full view keeps the reminder about what never goes in the binder. */}
+      {parent ? (
+        <Open1Password href={ONEPASSWORD_URL} />
+      ) : (
       <div className="mb-6 flex items-start gap-3 rounded-2xl border border-rule bg-paper-warm px-5 py-4">
         <img src="/logos/1password.svg" alt="1Password" className="mt-0.5 h-8 w-8 shrink-0" /> {/* eslint-disable-line @next/next/no-img-element */}
         <p className="text-[0.95rem] text-ink-soft"><strong className="text-ink">No passwords are stored in the binder.</strong> Never type a password, Secret Key or recovery code into this app, a question, a note or a Riana update. If one is needed, it belongs in 1Password.</p>
       </div>
+      )}
 
       <div className={`grid gap-6 ${parent ? "" : "lg:grid-cols-2"}`}>
         <SectionCard title={parent ? "How it works" : "The shared vault"}>
