@@ -20,7 +20,7 @@ export default async function WishesPage() {
         intro={parent ? "What each of you would like, in your own words. Nothing here is final until you say so." : "Burial, service, music, speakers, obituary, organ donation, military honors and VA benefits, as Rich and Diana have expressed them."}
         actions={<><Link href="/funeral" className="btn-secondary">Funeral →</Link><Link href="/burial" className="btn-secondary">Burial →</Link></>} />
       <WishGroups wishes={shown} people={people} parent={parent} ctx={ctx} />
-      <p className="mt-6 text-[0.9rem] text-ink-soft">Editing wishes and recording them by voice come in phase 2 and phase 6.</p>
+      {!parent && <p className="mt-6 text-[0.9rem] text-ink-soft">Editing wishes and recording them by voice come in phase 2 and phase 6.</p>}
     </>
   );
 }
