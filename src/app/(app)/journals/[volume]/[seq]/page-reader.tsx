@@ -62,17 +62,18 @@ export function PageReader({ slug, page, contents, big, canEdit }: { slug: strin
   const tab = (on: boolean) => `min-h-[44px] rounded-lg px-4 font-semibold ${on ? "bg-paper text-evergreen shadow-sm" : "text-ink-soft"}`;
   const turn = `flex min-h-[52px] items-center gap-1 rounded-xl border border-rule bg-paper px-4 font-semibold text-evergreen no-underline disabled:opacity-40 ${big ? "text-[1.15rem]" : ""}`;
 
+  // On a phone: Previous and Next side by side, the page menu on its own line underneath.
   const pager = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
       <button type="button" onClick={() => go(prev)} disabled={!prev} className={turn}><ChevronLeft size={22} /> Previous</button>
-      <label className="flex items-center gap-2 text-ink-soft">
-        <span>Page</span>
-        <select value={page.seq} onChange={(e) => go(Number(e.target.value))} className="field w-auto min-h-[48px]" aria-label="Go to page">
+      <label className="order-last col-span-2 flex min-w-0 items-center gap-2 text-ink-soft sm:order-none">
+        <span className="shrink-0">Page</span>
+        <select value={page.seq} onChange={(e) => go(Number(e.target.value))} className="field min-h-[48px] min-w-0 flex-1 sm:w-auto sm:flex-none" aria-label="Go to page">
           {contents.map((c) => <option key={c.seq} value={c.seq}>{c.seq}{c.label ? ` · ${c.label}` : ""}</option>)}
         </select>
-        <span>of {last}</span>
+        <span className="shrink-0 whitespace-nowrap">of {last}</span>
       </label>
-      <button type="button" onClick={() => go(next)} disabled={!next} className={turn}>Next <ChevronRight size={22} /></button>
+      <button type="button" onClick={() => go(next)} disabled={!next} className={`${turn} justify-self-end`}>Next <ChevronRight size={22} /></button>
     </div>
   );
 
