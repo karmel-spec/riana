@@ -1,22 +1,19 @@
 import Link from "next/link";
 import { canRead, type Viewer } from "@/lib/session";
 import * as data from "@/lib/data";
-import { isHealthQuestion } from "@/lib/questions";
 import { AgentRiana, findRiana } from "./agent-riana";
 import { AskRianaPanel } from "./ask-riana-panel";
 import { fmtDateLong, fmtTime, greeting, subjectName } from "@/lib/format";
-import { Calendar, Dove, Mic, People, Question, Book, ChevronRight } from "@/components/icons";
+import { Calendar, Dove, Mic, People, Book } from "@/components/icons";
 
 /**
- * The parents' home. Calm by design: one next thing, questions the
- * family is waiting on, and the four things they can do. No money,
- * bills, failed payments or document counts.
+ * The parents' home. Calm by design: one next thing, Riana, and the
+ * things they can do. No money, bills, failed payments or document counts.
  */
 export async function ParentHome({ viewer: v }: { viewer: Viewer }) {
-  const [events, questions, people] = await Promise.all([data.getUpcomingEvents(v, 60), data.getQuestions(v), data.getPeople(v)]);
+  const [events, people] = await Promise.all([data.getUpcomingEvents(v, 60), data.getPeople(v)]);
   const mine = events;  // shared calendar: both of their dates
   const next = mine[0];
-  const forMe = questions.filter((q) => !isHealthQuestion(q) && !["answered", "closed"].includes(q.status) && (q.asked_of === v.isSubject || q.asked_of === "both"));
 
   return (
     <>
@@ -40,28 +37,10 @@ export async function ParentHome({ viewer: v }: { viewer: Viewer }) {
         <Link href="/calendar" className="btn mt-5 bg-paper text-evergreen hover:bg-parchment"><Calendar size={22} /> See the whole calendar</Link>
       </section>
 
-      {forMe.length > 0 && (
-        <section aria-labelledby="qs" className="card mb-6">
-          <h2 id="qs" className="text-[1.5rem] font-semibold">The family would love your answer</h2>
-          <ul className="mt-3 divide-y divide-rule-soft">
-            {forMe.slice(0, 3).map((q) => (
-              <li key={q.id}>
-                <Link href={`/questions#${q.id}`} className="flex items-center justify-between gap-4 py-3 text-ink no-underline">
-                  <span className="font-semibold">{q.question}</span>
-                  <ChevronRight className="shrink-0 text-evergreen" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {forMe.length > 3 && <Link href="/questions" className="mt-3 inline-block font-semibold text-evergreen">All {forMe.length} questions</Link>}
-        </section>
-      )}
-
       <AgentRiana riana={findRiana(people)} big vaultHref={canRead(v, "digital_accounts") ? "/passwords" : undefined} />
       <AskRianaPanel viewer={v} big />
 
       <section aria-label="Things you can do" className="grid gap-4 sm:grid-cols-2">
-        <Tile href="/questions" icon={<Question size={30} />} title="Answer a question" text="Short questions from the kids, one at a time." />
         <Tile href="/wishes" icon={<Dove size={30} />} title="Our wishes" text="Your services, music, and what matters to each of you." />
         <Tile href="/contacts" icon={<People size={30} />} title="Contacts" text="Call, text or update your friends and family." />
         <Tile href="/history" icon={<Book size={30} />} title="Memories" text="Photos, journals and the stories behind them." />

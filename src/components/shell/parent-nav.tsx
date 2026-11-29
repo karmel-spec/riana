@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Calendar, Close, Dove, Home, Menu, People, Question, Book, Search, Sparkle, Tag } from "@/components/icons";
+import { Calendar, Close, Dove, Home, Menu, People, Book, Search, Sparkle, Tag } from "@/components/icons";
 
 const ITEMS = [
   { href: "/", label: "Home", icon: Home, tab: true },
@@ -11,7 +11,6 @@ const ITEMS = [
   { href: "/calendar", label: "Calendar", icon: Calendar, tab: true },
   { href: "/collections/photos", label: "Photos", icon: Tag, tab: true },
   { href: "/riana", label: "Riana", icon: Sparkle },
-  { href: "/questions", label: "Questions", icon: Question },
   { href: "/wishes", label: "Our Wishes", icon: Dove },
   { href: "/history", label: "Memories", icon: Book },
   { href: "/journals", label: "Journals", icon: Book },

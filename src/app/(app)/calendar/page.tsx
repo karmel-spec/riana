@@ -55,7 +55,7 @@ export default async function CalendarPage() {
           </ul>
         </section>
       ))}
-      <p className="text-[0.9rem] text-ink-soft">Adding and editing dates, and reminders by email, come in phase 2.</p>
+      {!parent && <p className="text-[0.9rem] text-ink-soft">Adding and editing dates, and reminders by email, come in phase 2.</p>}
     </>
   );
 }
