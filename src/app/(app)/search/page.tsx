@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getViewer } from "@/lib/session";
 import { searchBinder, type SearchHit } from "@/lib/search";
 import { PageHeader, Empty } from "@/components/ui";
+import { inBriefView } from "@/lib/brief-pages";
+import { OpenInFull } from "./open-in-full";
 
 export const metadata = { title: "Search" };
 
@@ -19,17 +21,27 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const query = q.trim();
   const hits = query ? await searchBinder(v, query) : [];
 
-  const groups = new Map<string, SearchHit[]>();
-  for (const h of hits) groups.set(h.group, [...(groups.get(h.group) ?? []), h]);
+  // In the Brief view, results on pages it doesn't have are summarised apart, with a way into the Full view.
+  const parent = v.brief;
+  const here = parent ? hits.filter((h) => inBriefView(h.href)) : hits;
+  const elsewhere = parent ? hits.filter((h) => !inBriefView(h.href)) : [];
+  const byGroup = (list: SearchHit[]) => {
+    const m = new Map<string, SearchHit[]>();
+    for (const h of list) m.set(h.group, [...(m.get(h.group) ?? []), h]);
+    return m;
+  };
+  const groups = byGroup(here);
+  const fullGroups = byGroup(elsewhere);
+  const sections = new Set(hits.map((h) => h.group)).size;
 
   return (
     <>
-      <PageHeader eyebrow="Search" title={query ? `Results for “${query}”` : "Search the binder"}
-        intro={query ? `${hits.length} match${hits.length === 1 ? "" : "es"} across ${groups.size} section${groups.size === 1 ? "" : "s"}. Only the sections you can see are searched.` : "Type a name, a company, a medication, an address or any word, and every section you can see is searched at once."} />
+      <PageHeader title="Search"
+        intro={query ? `${hits.length} match${hits.length === 1 ? "" : "es"} for “${query}” across ${sections} section${sections === 1 ? "" : "s"}.` : "Type a name, a company, a medication, an address or any word. Everything you can see is searched at once."} />
 
       <form action="/search" role="search" className="mb-7 flex max-w-[640px] gap-3">
         <input type="search" name="q" defaultValue={query} placeholder="Search names, accounts, medications, documents…" autoFocus={!query}
-          className="min-h-[48px] flex-1 rounded-xl border border-rule bg-paper px-4 text-[1.05rem]" aria-label="Search the binder" />
+          className="min-h-[48px] flex-1 rounded-xl border border-rule bg-paper px-4 text-[1.05rem]" aria-label="Search" />
         <button className="btn-primary min-h-[48px]">Search</button>
       </form>
 
@@ -51,6 +63,31 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             </ul>
           </section>
         ))}
+
+        {fullGroups.size > 0 && (
+          <section aria-labelledby="in-full" className="card border-brass-deep/40 bg-brass-tint/40">
+            <h2 id="in-full" className="text-[1.35rem] font-semibold">Also found in the Full view</h2>
+            <p className="mt-1 text-ink-soft">These pages aren’t in this view. Here is what matched; open the Full view to see the whole page.</p>
+            <ul className="mt-4 flex flex-col gap-5">
+              {[...fullGroups.entries()].map(([group, list]) => (
+                <li key={group} className="border-t border-rule-soft pt-4 first:border-t-0 first:pt-0">
+                  <div className="text-[1.15rem] font-semibold">{group} <span className="text-[0.95rem] font-normal text-ink-soft">{list.length} {list.length === 1 ? "match" : "matches"}</span></div>
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {list.slice(0, 3).map((h, i) => (
+                      <li key={i}>
+                        <span className="font-semibold"><Mark text={h.title} q={query} /></span>
+                        {h.detail && <span className="text-ink-soft"> · {h.detail}</span>}
+                        {h.matched && <div className="text-[0.95rem] text-ink-soft"><Mark text={h.matched} q={query} /></div>}
+                      </li>
+                    ))}
+                    {list.length > 3 && <li className="text-[0.95rem] text-ink-soft">and {list.length - 3} more</li>}
+                  </ul>
+                  <div className="mt-2"><OpenInFull href={list[0].href} label={`Open ${group} in the Full view`} /></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </>
   );
