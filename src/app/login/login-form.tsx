@@ -2,9 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { sendMagicLink, signInWithPassword } from "@/app/actions/auth";
+import { Eye, EyeOff } from "@/components/icons";
 
 export function LoginForm() {
   const [mode, setMode] = useState<"password" | "link" | "forgot">("password");
+  const [showPw, setShowPw] = useState(false);
   const [linkState, linkAction, linkPending] = useActionState(sendMagicLink, { error: "" });
   const [pwState, pwAction, pwPending] = useActionState(signInWithPassword, { error: "" });
 
@@ -23,7 +25,14 @@ export function LoginForm() {
           </div>
           <div>
             <label htmlFor="password" className="label">Password</label>
-            <input id="password" name="password" type="password" required autoComplete="current-password" className="field" />
+            <div className="relative">
+              <input id="password" name="password" type={showPw ? "text" : "password"} required autoComplete="current-password" className="field pr-14" />
+              <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw}
+                aria-label={showPw ? "Hide password" : "Show password"} title={showPw ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-1 flex w-12 items-center justify-center rounded-lg text-ink-soft hover:text-evergreen">
+                {showPw ? <EyeOff /> : <Eye />}
+              </button>
+            </div>
           </div>
           {pwState.error && <p className="rounded-xl bg-ember-tint px-4 py-3 text-ember">{pwState.error}</p>}
           <button className="btn-primary" disabled={pwPending}>{pwPending ? "Signing in…" : "Sign in"}</button>
