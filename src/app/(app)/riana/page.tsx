@@ -4,6 +4,7 @@ import * as data from "@/lib/data";
 import { PageHeader, SectionCard } from "@/components/ui";
 import { AgentRiana, findRiana } from "@/components/dashboard/agent-riana";
 import { AskRianaPanel } from "@/components/dashboard/ask-riana-panel";
+import { RianaActions } from "@/components/dashboard/riana-actions";
 
 export const metadata = { title: "Agent Riana" };
 
@@ -16,15 +17,20 @@ export default async function AgentRianaPage() {
   return (
     <>
       <PageHeader eyebrow={parent ? undefined : "The family’s assistant"} title="Agent Riana"
-        intro={parent ? "How to reach Riana, and what happens with what you tell her." : "How to reach Riana, what to send her, and how anything she proposes gets into the binder."}
+        intro={parent ? undefined :"How to reach Riana, what to send her, and how anything she proposes gets into the binder."}
         actions={admin && !parent ? <><Link href="/admin/riana" className="btn-secondary">Updates from Riana →</Link><Link href="/admin/import" className="btn-secondary">Drive import →</Link></> : undefined} />
 
-      <AgentRiana riana={findRiana(people)} big={parent} pending={pending.length} canReview={admin && !parent}
-        vaultHref={canRead(v, "digital_accounts") ? "/passwords" : undefined} />
+      {parent && <RianaActions email={findRiana(people)?.email ?? null} />}
+
+      {/* In the Brief view the buttons above already email her, so the card would only repeat them. */}
+      {!parent && <AgentRiana riana={findRiana(people)} big={parent} pending={pending.length} canReview={admin && !parent}
+        vaultHref={canRead(v, "digital_accounts") ? "/passwords" : undefined} />}
 
       <div className={parent ? "" : "mt-6"}><AskRianaPanel viewer={v} big={parent} admin={!parent} /></div>
 
-      <div className={`grid gap-6 lg:grid-cols-2 ${parent ? "text-[1.1rem]" : "mt-6"}`}>
+      {/* The Brief view keeps just the card and the chat. */}
+      {!parent && (
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <SectionCard title="What to send her">
           <ul className="list-disc space-y-2 pl-5">
             <li>A question about something in the binder.</li>
@@ -43,6 +49,7 @@ export default async function AgentRianaPage() {
           </ol>
         </SectionCard>
       </div>
+      )}
     </>
   );
 }

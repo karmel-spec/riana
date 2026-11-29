@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Calendar, Close, Dove, Home, Menu, People, Book, Search, Sparkle, Tag } from "@/components/icons";
+import { Calendar, Close, Dove, Home, Lock, Menu, People, Book, Search, Sparkle, Tag } from "@/components/icons";
 
 // Keep in step with BRIEF_PAGES in lib/brief-pages.ts (search uses it to tell Brief pages from Full ones).
 const ITEMS = [
@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/calendar", label: "Calendar", icon: Calendar, tab: true },
   { href: "/collections/photos", label: "Photos", icon: Tag, tab: true },
   { href: "/riana", label: "Riana", icon: Sparkle },
+  { href: "/passwords", label: "Passwords", icon: Lock },
   { href: "/wishes", label: "Our Wishes", icon: Dove },
   { href: "/history", label: "Memories", icon: Book },
   { href: "/journals", label: "Journals", icon: Book },
