@@ -5,6 +5,7 @@ import { askRiana, rianaThread } from "@/app/actions/riana";
 import { fmtDate, fmtTime } from "@/lib/format";
 import type { RianaQuestion } from "@/lib/types";
 import { Sparkle } from "@/components/icons";
+import { ASK_RIANA_EVENT } from "./riana-actions";
 
 const POLL_MS = 4000;
 /** Stop checking after about ten minutes; the answer still shows the next time the page opens. */
@@ -65,6 +66,19 @@ export function AskRiana({ initial, ready, role, defaultAsker, big = false, show
     }, POLL_MS);
     return () => { stopped = true; clearInterval(timer); };
   }, [polling]);
+
+  // The "Ask a question" / "Tell Riana something new" buttons at the top of the page pick the mode and put the cursor in the box.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      const mode = (e as CustomEvent<"question" | "teach">).detail;
+      setIntent(mode === "teach" ? "teach" : "question");
+      box.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      box.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener(ASK_RIANA_EVENT, onPick);
+    return () => window.removeEventListener(ASK_RIANA_EVENT, onPick);
+  }, []);
 
   // Keep the newest message in view.
   const last = questions.at(-1);
@@ -155,7 +169,7 @@ export function AskRiana({ initial, ready, role, defaultAsker, big = false, show
             </div>
             <div>
               <label htmlFor="ask-riana-text" className="label">{intent === "teach" ? "What should Riana know?" : "Your question"}</label>
-              <textarea id="ask-riana-text" value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={2000} required
+              <textarea ref={box} id="ask-riana-text" value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={2000} required
                 className={`field ${big ? "text-[1.1rem]" : ""}`}
                 placeholder={intent === "teach" ? "For example: The dentist moved to a new office on Main Street." : "For example: When is my next doctor appointment?"} />
               {intent === "teach" && <p className="mt-1 text-[0.9rem] text-ink-soft">Karmel or Heather will look at this before anything in the binder changes.</p>}
@@ -166,7 +180,7 @@ export function AskRiana({ initial, ready, role, defaultAsker, big = false, show
                 <button type="button" aria-pressed={asker === "rich"} onClick={() => setAsker("rich")} className={choice(asker === "rich")}>Rich</button>
                 <button type="button" aria-pressed={asker === "diana"} onClick={() => setAsker("diana")} className={choice(asker === "diana")}>Diana</button>
               </div>
-            ) : (
+            ) : !big && (
               <div>
                 <label htmlFor="ask-riana-behalf" className="label">On behalf of (optional)</label>
                 <select id="ask-riana-behalf" value={behalf} onChange={(e) => setBehalf(e.target.value as "" | "rich" | "diana")} className="field">
@@ -178,7 +192,7 @@ export function AskRiana({ initial, ready, role, defaultAsker, big = false, show
             )}
             {error && <p role="alert" className="rounded-xl bg-ember-tint px-4 py-3 font-semibold text-ember">{error}</p>}
             <button type="submit" disabled={sending} className={`btn-primary ${big ? "py-[12px] text-[1.25rem]" : "py-2.5"} disabled:opacity-60`}>{sending ? "Sending…" : "Send"}</button>
-            <p className="text-[0.9rem] text-ink-soft">Please don’t type passwords, Social Security numbers, or full account numbers. Those stay in the password vault.</p>
+            {!big && <p className="text-[0.9rem] text-ink-soft">Please don’t type passwords, Social Security numbers, or full account numbers. Those stay in the password vault.</p>}
           </form>
         </>
       )}

@@ -15,21 +15,28 @@ export function AgentRiana({ riana, big = false, pending = 0, canReview = false,
   const sms = riana?.phone ? riana.phone.replace(/[^\d+]/g, "") : null;
   return (
     <section aria-labelledby="agent-riana" className={`card flex flex-col gap-3 ${big ? "mb-6" : ""}`}>
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-plum-tint text-plum"><Sparkle size={26} /></div>
-        <div>
-          <h2 id="agent-riana" className={`font-semibold leading-tight ${big ? "text-[1.6rem]" : "text-[1.35rem]"}`}>Agent Riana</h2>
-          <div className="text-ink-soft">The family’s assistant</div>
-        </div>
-        {pageHref && <Link href={pageHref} className="ml-auto shrink-0 font-bold text-evergreen">About Riana</Link>}
-      </div>
-      <p className={big ? "text-[1.1rem]" : ""}>
-        {big
-          ? "Riana can answer a question or write down something new for the family. Send her an email, the same as you would to one of the kids."
-          : "Riana is the family’s Grok Bot assistant. Email her a question or a new fact. Nothing she proposes changes the binder until Karmel or Heather approves it."}
-      </p>
+      {big ? (
+        // The Brief view keeps only the ways to reach her; the title stays for screen readers.
+        <>
+          <h2 id="agent-riana" className="sr-only">Agent Riana</h2>
+          {pageHref && <Link href={pageHref} className="self-end font-bold text-evergreen">About Riana</Link>}
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-plum-tint text-plum"><Sparkle size={26} /></div>
+            <div>
+              <h2 id="agent-riana" className="text-[1.35rem] font-semibold leading-tight">Agent Riana</h2>
+              <div className="text-ink-soft">The family’s assistant</div>
+            </div>
+            {pageHref && <Link href={pageHref} className="ml-auto shrink-0 font-bold text-evergreen">About Riana</Link>}
+          </div>
+          <p>Riana is the family’s Grok Bot assistant. Email her a question or a new fact. Nothing she proposes changes the binder until Karmel or Heather approves it.</p>
+        </>
+      )}
       {riana?.email ? (
         <div className="flex flex-wrap items-center gap-3">
+          {big && <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-plum-tint text-plum"><Sparkle size={26} /></div>}
           <a href={`mailto:${riana.email}`} className={`btn-primary no-underline ${big ? "min-h-[60px] px-6 text-[1.2rem]" : ""}`}><Mail size={big ? 24 : 20} /> Email Riana</a>
           {sms && <a href={`sms:${sms}`} className={`btn-secondary no-underline ${big ? "min-h-[60px] px-6 text-[1.2rem]" : ""}`}>Text Riana</a>}
           <a href={`mailto:${riana.email}`} className={`min-w-0 break-all font-semibold text-evergreen ${big ? "text-[1.15rem]" : ""}`}>{riana.email}</a>
