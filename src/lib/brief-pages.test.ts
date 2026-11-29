@@ -7,6 +7,7 @@ test("Brief view pages are recognised, anchors and queries ignored", () => {
   assert.equal(inBriefView("/collections/photos"), true);
   assert.equal(inBriefView("/"), true);
   assert.equal(inBriefView("/calendar#next"), true);
+  assert.equal(inBriefView("/journals/diana-2006/3"), true);
 });
 
 test("everything else belongs to the Full view", () => {

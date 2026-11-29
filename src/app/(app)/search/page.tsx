@@ -15,11 +15,13 @@ function Mark({ text, q }: { text: string; q: string }) {
   return <>{text.slice(0, i)}<mark className="rounded bg-brass-tint px-0.5 text-ink">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
 }
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; in?: string }> }) {
   const v = await getViewer();
-  const { q = "" } = await searchParams;
+  const { q = "", in: scope } = await searchParams;
+  const journalsOnly = scope === "journals";
   const query = q.trim();
-  const hits = query ? await searchBinder(v, query) : [];
+  const all = query ? await searchBinder(v, query) : [];
+  const hits = journalsOnly ? all.filter((h) => h.href.startsWith("/journals")) : all;
 
   // In the Brief view, results on pages it doesn't have are summarised apart, with a way into the Full view.
   const parent = v.brief;
@@ -36,10 +38,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Search"
+      <PageHeader title={journalsOnly ? "Search the journals" : "Search"}
         intro={query ? `${hits.length} match${hits.length === 1 ? "" : "es"} for “${query}” across ${sections} section${sections === 1 ? "" : "s"}.` : "Type a name, a company, a medication, an address or any word. Everything you can see is searched at once."} />
 
       <form action="/search" role="search" className="mb-7 flex max-w-[640px] gap-3">
+        {journalsOnly && <input type="hidden" name="in" value="journals" />}
         <input type="search" name="q" defaultValue={query} placeholder="Search names, accounts, medications, documents…" autoFocus={!query}
           className="min-h-[48px] flex-1 rounded-xl border border-rule bg-paper px-4 text-[1.05rem]" aria-label="Search" />
         <button className="btn-primary min-h-[48px]">Search</button>

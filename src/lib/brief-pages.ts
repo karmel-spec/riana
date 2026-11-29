@@ -7,5 +7,5 @@ export const BRIEF_PAGES = ["/", "/contacts", "/calendar", "/collections/photos"
 /** True when a link (with or without an #anchor) opens a page the Brief view has. */
 export function inBriefView(href: string): boolean {
   const path = href.split(/[?#]/)[0] || "/";
-  return BRIEF_PAGES.includes(path);
+  return BRIEF_PAGES.includes(path) || path.startsWith("/journals/");
 }

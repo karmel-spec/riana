@@ -7,8 +7,7 @@ import { FOLDERS } from "./drive/manifest";
 import { photoCaption, photoGroup, type SlidePhoto } from "./files/slideshow";
 import type { AgendaItem,
   Account, AuditEntry, Bill, CalendarEvent, ContactGroup, FinalWish, HealthCondition, LabResult, LegalDocument, Loan,
-  DigitalAccount, EstatePlanVersion, LoanPayment, MediaItem, Playlist, TributeBlock, TributePage, Vehicle, VehicleImprovement, EstateProvision, HouseholdItem, InsurancePolicy, Medication, PlanConflict, TaxSourceItem, NotificationCampaign, NotificationList, Person, Property, Provider, RianaKey, RianaQuestion, RianaUpdate, Section, SharedAlbum, Journal, CollectionItem, SafeItem, AssetPhoto, IncomeSource, TaxRecord, UrgentQuestion, VaClaim, VisitNote,
-} from "./types";
+  DigitalAccount, EstatePlanVersion, LoanPayment, MediaItem, Playlist, TributeBlock, TributePage, Vehicle, VehicleImprovement, EstateProvision, HouseholdItem, InsurancePolicy, Medication, PlanConflict, TaxSourceItem, NotificationCampaign, NotificationList, Person, Property, Provider, RianaKey, RianaQuestion, RianaUpdate, Section, SharedAlbum, Journal, CollectionItem, SafeItem, AssetPhoto, IncomeSource, TaxRecord, UrgentQuestion, VaClaim, VisitNote, JournalVolume, JournalPage } from "./types";
 
 // -----------------------------------------------------------------------------
 // Demo store: a per-process copy of the FAKE fixtures so demo edits "stick"
@@ -518,6 +517,53 @@ export async function getJournals(v: Viewer): Promise<Journal[]> {
   const { data, error } = await supabase.from("journals").select("*").order("created_at");
   if (error) return [];
   return data as Journal[];
+}
+
+/** Journal volumes that can be read page by page. Empty until migration 28 is applied. */
+export async function getJournalVolumes(v: Viewer): Promise<JournalVolume[]> {
+  if (!canRead(v, "family_history") || v.demo) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("journal_volumes").select("id, slug, title, author, period, intro, source_note, drive_folder, sort").order("sort").order("title");
+  if (error) return [];
+  return data as JournalVolume[];
+}
+
+const PAGE_LIST = "id, volume_id, seq, file_name, drive_file_id, clean_path, date_written, entry_date, summary, confidence, reviewed, people, places";
+
+/** Every page of a volume, without the transcription text (for the contents list and page-turning). */
+export async function getJournalPages(v: Viewer, volumeId: string): Promise<JournalPage[]> {
+  if (!canRead(v, "family_history") || v.demo) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("journal_pages").select(PAGE_LIST).eq("volume_id", volumeId).order("seq");
+  if (error) return [];
+  return (data as Omit<JournalPage, "text_written" | "text_reading" | "notes">[]).map((p) => ({ ...p, text_written: null, text_reading: null, notes: null }));
+}
+
+/** Each volume's first page that has a cleaned scan, used as its cover picture: { volume id → page id }. */
+export async function getJournalCovers(v: Viewer): Promise<Record<string, string>> {
+  if (!canRead(v, "family_history") || v.demo) return {};
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("journal_pages").select("id, volume_id, seq").not("clean_path", "is", null).lte("seq", 3).order("seq", { ascending: false });
+  if (error) return {};
+  return Object.fromEntries((data as { id: string; volume_id: string }[]).map((p) => [p.volume_id, p.id]));
+}
+
+/** Every page of every volume with its easy-to-read text: for search and for the whole-journal transcript. */
+export async function getJournalTexts(v: Viewer, volumeId?: string): Promise<(Pick<JournalPage, "id" | "volume_id" | "seq" | "date_written" | "entry_date" | "text_reading" | "summary" | "people" | "places" | "reviewed">)[]> {
+  if (!canRead(v, "family_history") || v.demo) return [];
+  const supabase = await createClient();
+  let q = supabase.from("journal_pages").select("id, volume_id, seq, date_written, entry_date, text_reading, summary, people, places, reviewed").order("seq").limit(3000);
+  if (volumeId) q = q.eq("volume_id", volumeId);
+  const { data, error } = await q;
+  return error ? [] : data;
+}
+
+/** One page with its transcription. */
+export async function getJournalPage(v: Viewer, volumeId: string, seq: number): Promise<JournalPage | null> {
+  if (!canRead(v, "family_history") || v.demo) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("journal_pages").select("*").eq("volume_id", volumeId).eq("seq", seq).maybeSingle();
+  return (data as JournalPage | null) ?? null;
 }
 
 export async function getSharedAlbums(v: Viewer): Promise<SharedAlbum[]> {
