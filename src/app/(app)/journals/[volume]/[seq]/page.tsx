@@ -17,12 +17,24 @@ export default async function JournalPageView({ params }: { params: Promise<{ vo
   const [page, pages] = await Promise.all([data.getJournalPage(v, vol.id, seq), data.getJournalPages(v, vol.id)]);
   if (!page) notFound();
   await data.logView(v, "family_history", "journal_page");
+  const cover = pages.find((p) => p.clean_path);
 
   return (
     <>
-      <nav aria-label="Where you are" className="mb-3 text-[0.95rem]">
-        <Link href="/journals" className="font-semibold text-evergreen">Journals</Link> <span className="text-ink-soft">›</span>{" "}
-        <Link href={`/journals/${vol.slug}`} className="font-semibold text-evergreen">{vol.title}</Link>
+      {/* Which journal these pages come from: its cover (the first scanned page) beside its name. */}
+      <nav aria-label="Where you are" className="mb-4 flex items-center gap-4 text-[0.95rem]">
+        {cover && (
+          <Link href={`/journals/${vol.slug}/${cover.seq}`} aria-label={`See the cover of ${vol.title}`} title="See the cover"
+            className="block h-[92px] w-[69px] shrink-0 overflow-hidden rounded-lg border border-rule bg-evergreen-tint transition hover:border-evergreen-mid">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a private signed link; the image optimizer can't fetch it */}
+            <img src={`/journals/scan/${cover.id}`} alt="" className="h-full w-full object-cover object-top" />
+          </Link>
+        )}
+        <div className="min-w-0">
+          <Link href="/journals" className="font-semibold text-evergreen">Journals</Link> <span className="text-ink-soft">›</span>{" "}
+          <Link href={`/journals/${vol.slug}`} className="font-semibold text-evergreen">{vol.title}</Link>
+          {cover && cover.seq !== page.seq && <div className="mt-1"><Link href={`/journals/${vol.slug}/${cover.seq}`} className="text-evergreen">See the cover</Link></div>}
+        </div>
       </nav>
       <PageReader key={page.id} slug={vol.slug} page={page} big={v.brief} canEdit={canWrite(v, "family_history") && !v.brief}
         contents={pages.map((p) => ({ seq: p.seq, label: p.entry_date ?? p.date_written ?? "" }))} />
